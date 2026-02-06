@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QueryMax - Database Middleware</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+            margin-bottom: 20px;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+            animation: pulse 4s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 0.5; }
+            50% { transform: scale(1.1); opacity: 0.8; }
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+            position: relative;
+            z-index: 1;
+        }
+
+        .security-badge {
+            display: inline-block;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 8px 16px;
+            border-radius: 20px;
+            margin-top: 15px;
+            font-size: 0.9em;
+            position: relative;
+            z-index: 1;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .tab {
+            padding: 12px 24px;
+            background: #e2e8f0;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 600;
+            color: #4a5568;
+            transition: all 0.3s ease;
+        }
+
+        .tab:hover {
+            background: #cbd5e0;
+            transform: translateY(-2px);
+        }
+
+        .tab.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .status-card {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .status-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .status-dot {
+            width: 12px;
+            height: 12px;
+            background: #10b981;
+            border-radius: 50%;
+            margin-right: 10px;
+            animation: blink 2s ease-in-out infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+
+        .status-text {
+            font-size: 1.1em;
+            font-weight: 600;
+            color: #2d3748;
+        }
+
+        .layers-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .layer-item {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .layer-check {
+            color: #10b981;
+            font-size: 1.2em;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #4a5568;
+            font-weight: 500;
+        }
+
+        input, textarea, select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        input:focus, textarea:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 120px;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 14px 32px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            width: 100%;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #f56565 0%, #c53030 100%);
+        }
+
+        .btn-secondary:hover {
+            box-shadow: 0 8px 20px rgba(245, 101, 101, 0.4);
+        }
+
+        .response-box {
+            margin-top: 25px;
+            padding: 20px;
+            background: #f7fafc;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+            display: none;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .response-box.show {
+            display: block;
+        }
+
+        .response-header {
+            font-weight: 600;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+        }
+
+        .response-box pre {
+            background: white;
+            padding: 15px;
+            border-radius: 6px;
+            overflow-x: auto;
+            font-size: 0.9em;
+            line-height: 1.6;
+            font-family: 'Courier New', monospace;
+        }
+
+        .metadata-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+            margin-top: 15px;
+            padding: 15px;
+            background: white;
+            border-radius: 8px;
+        }
+
+        .metadata-item {
+            padding: 10px;
+            background: #f7fafc;
+            border-radius: 6px;
+        }
+
+        .metadata-label {
+            font-size: 0.8em;
+            color: #718096;
+            margin-bottom: 4px;
+        }
+
+        .metadata-value {
+            font-weight: 600;
+            color: #2d3748;
+        }
+
+        .sql-display {
+            background: #2d3748;
+            color: #a0aec0;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            overflow-x: auto;
+        }
+
+        .sql-display .keyword {
+            color: #f56565;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .data-table th {
+            background: #667eea;
+            color: white;
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+        }
+
+        .data-table td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .data-table tr:hover {
+            background: #f7fafc;
+        }
+
+        .loader {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+            margin-right: 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error {
+            color: #e53e3e;
+        }
+
+        .success {
+            color: #10b981;
+        }
+
+        .example-queries {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .example-query {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid #e2e8f0;
+        }
+
+        .example-query:hover {
+            border-color: #667eea;
+            transform: translateY(-3px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.2);
+        }
+
+        .example-title {
+            font-weight: 600;
+            color: #2d3748;
+            margin-bottom: 5px;
+        }
+
+        .example-text {
+            font-size: 0.9em;
+            color: #718096;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2em;
+            }
+            
+            .content {
+                padding: 20px;
+            }
+
+            .tabs {
+                overflow-x: auto;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <div class="header">
+                <h1>⚡ QueryMax</h1>
+                <p>Database Middleware for AI Agents</p>
+                <div class="security-badge">🛡️ 6-Layer Security Enabled</div>
+            </div>
+
+            <div class="content">
+                <div class="tabs">
+                    <button class="tab active" data-tab="query">🔍 Query</button>
+                    <button class="tab" data-tab="health">💚 Health Check</button>
+                    <button class="tab" data-tab="cache">💾 Cache Management</button>
+                </div>
+
+                <!-- Query Tab -->
+                <div class="tab-content active" id="query-tab">
+                    <div class="status-card">
+                        <h3 style="color: #2d3748; margin-bottom: 15px;">Security Layers</h3>
+                        <div class="layers-grid">
+                            <div class="layer-item">
+                                <span class="layer-check">✓</span>
+                                <span>Input Validation</span>
+                            </div>
+                            <div class="layer-item">
+                                <span class="layer-check">✓</span>
+                                <span>SQL Cache</span>
+                            </div>
+                            <div class="layer-item">
+                                <span class="layer-check">✓</span>
+                                <span>Schema RAG</span>
+                            </div>
+                            <div class="layer-item">
+                                <span class="layer-check">✓</span>
+                                <span>LLM Generation</span>
+                            </div>
+                            <div class="layer-item">
+                                <span class="layer-check">✓</span>
+                                <span>AST Verification</span>
+                            </div>
+                            <div class="layer-item">
+                                <span class="layer-check">✓</span>
+                                <span>Secure Execution</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="status-card">
+                        <h3 style="color: #2d3748; margin-bottom: 15px;">Example Queries</h3>
+                        <div class="example-queries">
+                            <div class="example-query" onclick="fillQuery('Show me all users who registered in the last 30 days')">
+                                <div class="example-title">Recent Users</div>
+                                <div class="example-text">Show me all users who registered in the last 30 days</div>
+                            </div>
+                            <div class="example-query" onclick="fillQuery('What are the top 5 products by sales?')">
+                                <div class="example-title">Top Products</div>
+                                <div class="example-text">What are the top 5 products by sales?</div>
+                            </div>
+                            <div class="example-query" onclick="fillQuery('Find customers from California with orders over $1000')">
+                                <div class="example-title">High Value Customers</div>
+                                <div class="example-text">Find customers from California with orders over $1000</div>
+                            </div>
+                            <div class="example-query" onclick="fillQuery('How many active subscriptions do we have?')">
+                                <div class="example-title">Subscriptions</div>
+                                <div class="example-text">How many active subscriptions do we have?</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <form id="queryForm">
+                        <div class="form-group">
+                            <label for="tenantId">Tenant ID *</label>
+                            <input type="text" id="tenantId" value="tenant_001" placeholder="tenant_001" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="agentId">Agent ID (optional)</label>
+                            <input type="text" id="agentId" value="default_agent" placeholder="default_agent">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="query">Natural Language Query *</label>
+                            <textarea id="query" placeholder="Show me all users who registered in the last 30 days" required></textarea>
+                        </div>
+
+                        <button type="submit" class="btn" id="submitBtn">
+                            <span id="btnText">Execute Query</span>
+                        </button>
+                    </form>
+
+                    <div class="response-box" id="responseBox">
+                        <div class="response-header" id="responseTitle">Response:</div>
+                        
+                        <div id="sqlDisplay"></div>
+                        
+                        <div id="metadataDisplay"></div>
+                        
+                        <div id="dataDisplay"></div>
+                        
+                        <div id="errorDisplay"></div>
+                    </div>
+                </div>
+
+                <!-- Health Check Tab -->
+                <div class="tab-content" id="health-tab">
+                    <div class="status-card">
+                        <div class="status-indicator">
+                            <div class="status-dot"></div>
+                            <span class="status-text">Checking system health...</span>
+                        </div>
+                        <button class="btn" onclick="checkHealth()">Check Health Status</button>
+                    </div>
+                    
+                    <div class="response-box" id="healthResponse">
+                        <div class="response-header">Health Status:</div>
+                        <pre id="healthContent"></pre>
+                    </div>
+                </div>
+
+                <!-- Cache Management Tab -->
+                <div class="tab-content" id="cache-tab">
+                    <div class="status-card">
+                        <h3 style="color: #2d3748; margin-bottom: 20px;">Cache Statistics</h3>
+                        
+                        <div class="form-group">
+                            <label for="cacheTenantId">Tenant ID</label>
+                            <input type="text" id="cacheTenantId" value="tenant_001" placeholder="tenant_001">
+                        </div>
+
+                        <button class="btn" onclick="getCacheStats()" style="margin-bottom: 15px;">Get Cache Stats</button>
+                        <button class="btn btn-secondary" onclick="clearCache()">Clear Cache</button>
+                    </div>
+                    
+                    <div class="response-box" id="cacheResponse">
+                        <div class="response-header">Cache Information:</div>
+                        <pre id="cacheContent"></pre>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE_URL = 'http://localhost:8000';
+        
+        // Tab switching
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', function() {
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                
+                this.classList.add('active');
+                document.getElementById(this.dataset.tab + '-tab').classList.add('active');
+            });
+        });
+
+        // Fill example query
+        function fillQuery(text) {
+            document.getElementById('query').value = text;
+            document.getElementById('query').focus();
+        }
+
+        // Query form submission
+        document.getElementById('queryForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const tenantId = document.getElementById('tenantId').value;
+            const agentId = document.getElementById('agentId').value;
+            const query = document.getElementById('query').value;
+
+            const submitBtn = document.getElementById('submitBtn');
+            const btnText = document.getElementById('btnText');
+            const responseBox = document.getElementById('responseBox');
+
+            submitBtn.disabled = true;
+            btnText.innerHTML = '<div class="loader"></div>Processing...';
+            responseBox.classList.remove('show');
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/v1/query`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Tenant-Id': tenantId
+                    },
+                    body: JSON.stringify({
+                        query: query,
+                        agent_id: agentId || 'default_agent'
+                    })
+                });
+
+                const data = await response.json();
+
+                // Display response
+                document.getElementById('responseTitle').textContent = data.success ? 'Query Executed Successfully ✓' : 'Query Failed ✗';
+                document.getElementById('responseTitle').className = data.success ? 'response-header success' : 'response-header error';
+
+                // Display SQL
+                if (data.sql) {
+                    document.getElementById('sqlDisplay').innerHTML = `
+                        <div class="response-header">Generated SQL:</div>
+                        <div class="sql-display">${highlightSQL(data.sql)}</div>
+                    `;
+                } else {
+                    document.getElementById('sqlDisplay').innerHTML = '';
+                }
+
+                // Display metadata
+                if (data.metadata) {
+                    let metadataHTML = '<div class="response-header">Execution Metadata:</div><div class="metadata-grid">';
+                    for (const [key, value] of Object.entries(data.metadata)) {
+                        metadataHTML += `
+                            <div class="metadata-item">
+                                <div class="metadata-label">${formatLabel(key)}</div>
+                                <div class="metadata-value">${formatValue(value)}</div>
+                            </div>
+                        `;
+                    }
+                    metadataHTML += '</div>';
+                    document.getElementById('metadataDisplay').innerHTML = metadataHTML;
+                } else {
+                    document.getElementById('metadataDisplay').innerHTML = '';
+                }
+
+                // Display data or error
+                if (data.success && data.data) {
+                    document.getElementById('dataDisplay').innerHTML = `
+                        <div class="response-header">Results (${data.data.length} rows):</div>
+                        ${renderTable(data.data)}
+                    `;
+                    document.getElementById('errorDisplay').innerHTML = '';
+                } else if (data.error) {
+                    document.getElementById('errorDisplay').innerHTML = `
+                        <div class="response-header error">Error:</div>
+                        <pre style="color: #e53e3e;">${data.error}</pre>
+                    `;
+                    document.getElementById('dataDisplay').innerHTML = '';
+                } else {
+                    document.getElementById('dataDisplay').innerHTML = '';
+                    document.getElementById('errorDisplay').innerHTML = '';
+                }
+
+                responseBox.classList.add('show');
+
+            } catch (error) {
+                document.getElementById('responseTitle').textContent = 'Connection Error ✗';
+                document.getElementById('responseTitle').className = 'response-header error';
+                document.getElementById('errorDisplay').innerHTML = `
+                    <pre class="error">Error: ${error.message}\n\nMake sure the API server is running on ${API_BASE_URL}</pre>
+                `;
+                document.getElementById('sqlDisplay').innerHTML = '';
+                document.getElementById('metadataDisplay').innerHTML = '';
+                document.getElementById('dataDisplay').innerHTML = '';
+                responseBox.classList.add('show');
+            } finally {
+                submitBtn.disabled = false;
+                btnText.textContent = 'Execute Query';
+            }
+        });
+
+        // Health check
+        async function checkHealth() {
+            const responseBox = document.getElementById('healthResponse');
+            const content = document.getElementById('healthContent');
+            
+            responseBox.classList.remove('show');
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/v1/health`);
+                const data = await response.json();
+                
+                content.textContent = JSON.stringify(data, null, 2);
+                responseBox.classList.add('show');
+            } catch (error) {
+                content.textContent = `Error: ${error.message}\n\nMake sure the API server is running on ${API_BASE_URL}`;
+                responseBox.classList.add('show');
+            }
+        }
+
+        // Cache stats
+        async function getCacheStats() {
+            const tenantId = document.getElementById('cacheTenantId').value;
+            const responseBox = document.getElementById('cacheResponse');
+            const content = document.getElementById('cacheContent');
+            
+            responseBox.classList.remove('show');
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/v1/cache/stats`, {
+                    headers: {
+                        'X-Tenant-Id': tenantId
+                    }
+                });
+                const data = await response.json();
+                
+                content.textContent = JSON.stringify(data, null, 2);
+                responseBox.classList.add('show');
+            } catch (error) {
+                content.textContent = `Error: ${error.message}`;
+                responseBox.classList.add('show');
+            }
+        }
+
+        // Clear cache
+        async function clearCache() {
+            const tenantId = document.getElementById('cacheTenantId').value;
+            const responseBox = document.getElementById('cacheResponse');
+            const content = document.getElementById('cacheContent');
+            
+            if (!confirm(`Are you sure you want to clear cache for tenant: ${tenantId}?`)) {
+                return;
+            }
+            
+            responseBox.classList.remove('show');
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/v1/cache/clear`, {
+                    method: 'POST',
+                    headers: {
+                        'X-Tenant-Id': tenantId
+                    }
+                });
+                const data = await response.json();
+                
+                content.textContent = JSON.stringify(data, null, 2);
+                responseBox.classList.add('show');
+            } catch (error) {
+                content.textContent = `Error: ${error.message}`;
+                responseBox.classList.add('show');
+            }
+        }
+
+        // Helper functions
+        function highlightSQL(sql) {
+            const keywords = ['SELECT', 'FROM', 'WHERE', 'JOIN', 'LEFT', 'RIGHT', 'INNER', 'OUTER', 'ON', 'AND', 'OR', 'ORDER BY', 'GROUP BY', 'HAVING', 'LIMIT'];
+            let highlighted = sql;
+            keywords.forEach(keyword => {
+                const regex = new RegExp(`\\b${keyword}\\b`, 'gi');
+                highlighted = highlighted.replace(regex, `<span class="keyword">${keyword}</span>`);
+            });
+            return highlighted;
+        }
+
+        function formatLabel(key) {
+            return key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+        }
+
+        function formatValue(value) {
+            if (Array.isArray(value)) {
+                return value.join(', ');
+            }
+            if (typeof value === 'boolean') {
+                return value ? '✓ Yes' : '✗ No';
+            }
+            return value;
+        }
+
+        function renderTable(data) {
+            if (!data || data.length === 0) {
+                return '<p>No data returned</p>';
+            }
+
+            const columns = Object.keys(data[0]);
+            let html = '<table class="data-table"><thead><tr>';
+            
+            columns.forEach(col => {
+                html += `<th>${col}</th>`;
+            });
+            html += '</tr></thead><tbody>';
+            
+            data.forEach(row => {
+                html += '<tr>';
+                columns.forEach(col => {
+                    html += `<td>${row[col] !== null && row[col] !== undefined ? row[col] : 'NULL'}</td>`;
+                });
+                html += '</tr>';
+            });
+            
+            html += '</tbody></table>';
+            return html;
+        }
+
+        // Auto-check health on page load
+        window.addEventListener('load', function() {
+            checkHealth();
+        });
+    </script>
+</body>
+</html>
